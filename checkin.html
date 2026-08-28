@@ -190,14 +190,99 @@
       color: #b91c1c;
     }
 
-    .setup-toggle {
-      font-size: 12px;
-      color: var(--primary);
-      text-decoration: underline;
+    .mode-group {
+      display: flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 8px 0;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
       cursor: pointer;
-      text-align: right;
-      display: block;
-      margin-top: 4px;
+      color: var(--text-muted);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .mode-btn.active {
+      background: white;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .sn-input-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .sn-input-group input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 15px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      outline: none;
+      background: #f8fafc;
+      transition: all 0.2s;
+    }
+
+    .sn-input-group input:focus {
+      border-color: var(--primary);
+      background: white;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+
+    .btn-sn-submit {
+      padding: 0 16px;
+      font-size: 14px;
+      font-weight: 700;
+      background: #0284c7;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s, background-color 0.2s;
+    }
+
+    .btn-sn-submit:active {
+      transform: scale(0.96);
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      margin: 16px 0 12px 0;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .divider:not(:empty)::before {
+      margin-right: .6em;
+    }
+
+    .divider:not(:empty)::after {
+      margin-left: .6em;
     }
   </style>
 </head>
@@ -208,16 +293,38 @@
   <!-- 標題卡片 -->
   <div class="header-card">
     <h1>奇美線上簽到助手</h1>
-    <p>掃描會議 QR Code ‧ 自動填單簽到</p>
-    <div class="version-badge">📌 版本：v1.5.0 (2026-07-31 PC 快捷貼上雙引擎版)</div>
+    <p>掃描 QR Code ‧ 純 SN 輸入 ‧ 自動填單</p>
+    <div class="version-badge">📌 版本：v1.6.0 (2026-08-28 簽到退切換與 SN 直簽版)</div>
   </div>
 
   <!-- 主要操作卡片 -->
   <div class="card">
+    <!-- 簽到/簽退模式切換器 -->
+    <div class="form-group" style="margin-bottom: 8px;">
+      <label>作業模式</label>
+      <div class="mode-group">
+        <button type="button" class="mode-btn active" id="modeBtnAuto" onclick="setSignMode('auto')">🤖 智慧自動</button>
+        <button type="button" class="mode-btn" id="modeBtnCheckin" onclick="setSignMode('1')">📝 簽到</button>
+        <button type="button" class="mode-btn" id="modeBtnSignout" onclick="setSignMode('2')">🚪 簽退</button>
+      </div>
+    </div>
+
+    <!-- 人事號輸入 -->
     <div class="form-group">
       <label>人事號碼 (員工編號)</label>
       <input type="text" id="userIdInput" value="8807P3" placeholder="例如: 8807P3">
     </div>
+
+    <!-- 純數字 SN 快速輸入 -->
+    <div class="form-group" style="margin-bottom: 4px;">
+      <label>會議編號 (SN 純數字 或 網址)</label>
+      <div class="sn-input-group">
+        <input type="text" id="snInput" placeholder="例如: 44743" inputmode="numeric" onkeydown="if(event.key==='Enter') submitSnCheckin()">
+        <button type="button" class="btn-sn-submit" onclick="submitSnCheckin()">⚡ 送出</button>
+      </div>
+    </div>
+
+    <div class="divider">或使用相機掃描</div>
 
     <!-- 隱藏的 GAS Web App 網址設定區 (預設已內建) -->
     <div class="form-group" id="gasUrlGroup" style="display:none;">
@@ -226,7 +333,7 @@
     </div>
     <span class="setup-toggle" onclick="toggleGasUrlInput()">修改 API 網址設定</span>
 
-    <div class="btn-grid" style="margin-top: 16px;">
+    <div class="btn-grid" style="margin-top: 14px;">
       <!-- 主按鈕：即時相機視訊掃描 -->
       <button class="btn btn-primary" id="startCamBtn" onclick="startLiveCamera()">
         📷 開啟相機即時掃描
@@ -244,12 +351,12 @@
 
   <!-- 結果顯示區域 -->
   <div class="card">
-    <div id="statusBox" class="status-box">💡 準備就緒！請點擊上方按鈕掃描或拍攝會議 QR Code</div>
+    <div id="statusBox" class="status-box">💡 準備就緒！請輸入 SN 送出，或點擊下方按鈕掃描 QR Code</div>
   </div>
 
   <!-- 底部版本資訊 -->
   <div style="text-align: center; color: var(--text-muted); font-size: 11px; margin-top: 14px; opacity: 0.8;">
-    奇美自動簽到助手 ‧ 版本 v1.2.0 (2026-07-31)
+    奇美自動簽到助手 ‧ 版本 v1.6.0 (2026-08-28)
   </div>
 
 </div>
@@ -259,6 +366,7 @@
   let isProcessing = false;
   let videoStream = null;
   let animFrameId = null;
+  let selectedSignMode = 'auto'; // 'auto', '1' (簽到), '2' (簽退)
 
   // 初始化時讀取 URL 網址帶入的人事號與 LocalStorage 記憶設定
   window.addEventListener('DOMContentLoaded', () => {
@@ -294,7 +402,42 @@
       document.getElementById('gasUrlInput').value = savedGasUrl;
       document.getElementById('gasUrlGroup').style.display = 'none';
     }
+
+    const savedMode = localStorage.getItem('chimei_sign_mode');
+    if (savedMode) {
+      setSignMode(savedMode, false);
+    }
   });
+
+  // 設定簽到/簽退模式
+  function setSignMode(mode, save = true) {
+    selectedSignMode = mode;
+    if (save) localStorage.setItem('chimei_sign_mode', mode);
+
+    document.getElementById('modeBtnAuto').className = 'mode-btn' + (mode === 'auto' ? ' active' : '');
+    document.getElementById('modeBtnCheckin').className = 'mode-btn' + (mode === '1' ? ' active' : '');
+    document.getElementById('modeBtnSignout').className = 'mode-btn' + (mode === '2' ? ' active' : '');
+  }
+
+  // 處理手動輸入純數字 SN 或網址
+  function submitSnCheckin() {
+    const rawVal = document.getElementById('snInput').value.trim();
+    if (!rawVal) {
+      showStatus("⚠️ 請輸入會議編號 (SN，例如: 44743)！", "fail");
+      return;
+    }
+
+    // 若輸入為純數字或含 SN 號碼，格式化為奇美標準會議網址
+    const snMatch = rawVal.match(/(\d+)/);
+    if (!snMatch) {
+      showStatus("❌ 輸入內容無效，未包含純數字會議編號 (SN)！", "fail");
+      return;
+    }
+
+    const sn = snMatch[1];
+    const targetUrl = `https://apps.chimei.org.tw/meeting/course/#${sn}`;
+    processScanResult(targetUrl);
+  }
 
   function toggleGasUrlInput() {
     const group = document.getElementById('gasUrlGroup');
@@ -311,6 +454,13 @@
     if (isProcessing) return;
     isProcessing = true;
 
+    // 📳 觸發行動裝置震動反饋
+    try {
+      if (navigator.vibrate) {
+        navigator.vibrate([60, 40, 60]);
+      }
+    } catch (_) {}
+
     stopLiveCamera();
 
     const userId = document.getElementById('userIdInput').value.trim();
@@ -326,25 +476,31 @@
       return;
     }
 
-    showStatus("🔍 辨識成功！內容：\n" + qrCodeUrl + "\n\n正在連線 GAS 後端為 [" + userId + "] 簽到中...", "loading");
+    const modeLabels = { 'auto': '智慧感應', '1': '手動簽到', '2': '手動簽退' };
+    const curModeLabel = modeLabels[selectedSignMode] || '智慧感應';
 
-    // 發送 GET 請求至 GAS 後端 Web App
-    const targetApiUrl = `${gasUrl}?url=${encodeURIComponent(qrCodeUrl)}&user=${encodeURIComponent(userId)}`;
+    showStatus("🔍 辨識成功！內容：\n" + qrCodeUrl + "\n\n模式：[" + curModeLabel + "]\n正在連線 GAS 後端為 [" + userId + "] 執行中...", "loading");
+
+    // 組合 API 請求參數 (包含 mode 參數)
+    let targetApiUrl = `${gasUrl}?url=${encodeURIComponent(qrCodeUrl)}&user=${encodeURIComponent(userId)}&source=${encodeURIComponent('Web App (個人掃碼)')}&operator=${encodeURIComponent(userId)}`;
+    if (selectedSignMode !== 'auto') {
+      targetApiUrl += `&mode=${encodeURIComponent(selectedSignMode)}`;
+    }
 
     fetch(targetApiUrl)
       .then(res => res.json())
       .then(data => {
         if (data.status === "success") {
-          const isSuccess = data.message.includes("✅") || data.message.includes("已簽到");
+          const isSuccess = data.message.includes("✅") || data.message.includes("已簽到") || data.message.includes("已完成");
           showStatus(data.message, isSuccess ? "success" : "fail");
         } else {
           showStatus("❌ 簽到失敗：" + data.message, "fail");
         }
-        setTimeout(() => { isProcessing = false; }, 4000);
+        setTimeout(() => { isProcessing = false; }, 3000);
       })
       .catch(err => {
         showStatus("❌ 後端連線異常: " + err.message + "\n請檢查 GAS API 網址是否正確部署為【所有人】皆可存取。", "fail");
-        setTimeout(() => { isProcessing = false; }, 4000);
+        setTimeout(() => { isProcessing = false; }, 3000);
       });
   }
 
