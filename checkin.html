@@ -294,7 +294,7 @@
   <div class="header-card">
     <h1>奇美線上簽到助手</h1>
     <p>掃描 QR Code ‧ 純 SN 輸入 ‧ 自動填單</p>
-    <div class="version-badge">📌 版本：v1.6.0 (2026-08-28 簽到退切換與 SN 直簽版)</div>
+    <div class="version-badge">📌 版本：v1.8.0 (2026-09-10 課程 SN / 委員會 Item 雙軌相容版)</div>
   </div>
 
   <!-- 主要操作卡片 -->
@@ -315,11 +315,11 @@
       <input type="text" id="userIdInput" value="8807P3" placeholder="例如: 8807P3">
     </div>
 
-    <!-- 純數字 SN 快速輸入 -->
+    <!-- 純數字 SN / 委員會代碼 快速輸入 -->
     <div class="form-group" style="margin-bottom: 4px;">
-      <label>會議編號 (SN 純數字 或 網址)</label>
+      <label>活動代碼 (5 碼課程 SN / 6 碼委員會代碼 或 網址)</label>
       <div class="sn-input-group">
-        <input type="text" id="snInput" placeholder="例如: 44743" inputmode="numeric" onkeydown="if(event.key==='Enter') submitSnCheckin()">
+        <input type="text" id="snInput" placeholder="輸入 5 碼 SN (如 45854) 或 6 碼代碼 (如 458541)" inputmode="numeric" onkeydown="if(event.key==='Enter') submitSnCheckin()">
         <button type="button" class="btn-sn-submit" onclick="submitSnCheckin()">⚡ 送出</button>
       </div>
     </div>
@@ -419,23 +419,31 @@
     document.getElementById('modeBtnSignout').className = 'mode-btn' + (mode === '2' ? ' active' : '');
   }
 
-  // 處理手動輸入純數字 SN 或網址
+  // 處理手動輸入純數字 SN / 委員會代碼 或網址
   function submitSnCheckin() {
     const rawVal = document.getElementById('snInput').value.trim();
     if (!rawVal) {
-      showStatus("⚠️ 請輸入會議編號 (SN，例如: 44743)！", "fail");
+      showStatus("⚠️ 請輸入課程 SN (例如: 44743) 或委員會代碼 (例如: 458541)！", "fail");
       return;
     }
 
-    // 若輸入為純數字或含 SN 號碼，格式化為奇美標準會議網址
+    // 若輸入為完整網址，直接傳入解析
+    if (rawVal.startsWith("http://") || rawVal.startsWith("https://")) {
+      processScanResult(rawVal);
+      return;
+    }
+
+    // 若輸入為純數字或含代碼，依長度智慧判斷：6 碼為委員會 (item)，5 碼為課程 (course)
     const snMatch = rawVal.match(/(\d+)/);
     if (!snMatch) {
-      showStatus("❌ 輸入內容無效，未包含純數字會議編號 (SN)！", "fail");
+      showStatus("❌ 輸入內容無效，未包含純數字活動代碼！", "fail");
       return;
     }
 
-    const sn = snMatch[1];
-    const targetUrl = `https://apps.chimei.org.tw/meeting/course/#${sn}`;
+    const code = snMatch[1];
+    const targetUrl = (code.length === 6)
+      ? `https://apps.chimei.org.tw/meeting/item/#${code}`
+      : `https://apps.chimei.org.tw/meeting/course/#${code}`;
     processScanResult(targetUrl);
   }
 
