@@ -485,9 +485,7 @@
     }
 
     const modeLabels = { 'auto': '智慧感應', '1': '手動簽到', '2': '手動簽退' };
-    const curModeLabel = modeLabels[selectedSignMode] || '智慧感應';
-
-    showStatus("🔍 辨識成功！內容：\n" + qrCodeUrl + "\n\n模式：[" + curModeLabel + "]\n正在連線 GAS 後端為 [" + userId + "] 執行中...", "loading");
+    showStatus("🔍 辨識成功！活動：\n" + qrCodeUrl + "\n\n模式：[" + curModeLabel + "]\n⚡ 正在連線院方簽核中 (約 2~3 秒)，請稍候...", "loading");
 
     // 組合 API 請求參數 (包含 mode 參數)
     let targetApiUrl = `${gasUrl}?url=${encodeURIComponent(qrCodeUrl)}&user=${encodeURIComponent(userId)}&source=${encodeURIComponent('Web App (個人掃碼)')}&operator=${encodeURIComponent(userId)}`;
