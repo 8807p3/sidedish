@@ -463,6 +463,42 @@
     box.innerText = msg;
   }
 
+  function isValidChimeiCheckin(input) {
+    const text = String(input || '').trim();
+    return /apps\.chimei\.org\.tw\/meeting\//i.test(text) || /^\d{5,6}$/.test(text);
+  }
+
+  function showNonChimeiStatus(rawContent) {
+    const box = document.getElementById('statusBox');
+    box.className = 'status-box fail';
+    box.textContent = '';
+
+    const header = document.createElement('div');
+    header.textContent = '⚠️ 非奇美簽到格式\n\n掃描內容：';
+    box.appendChild(header);
+
+    const text = String(rawContent || '').trim();
+    if (/^https?:\/\/\S+$/i.test(text)) {
+      const link = document.createElement('a');
+      link.href = text;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = text;
+      link.style.cssText = 'display:inline-block;margin-top:6px;color:#0284c7;font-weight:700;word-break:break-all;text-decoration:underline;';
+      box.appendChild(link);
+
+      const hint = document.createElement('div');
+      hint.textContent = '\n💡 點擊上方網址即可開啟網頁';
+      hint.style.marginTop = '4px';
+      box.appendChild(hint);
+    } else {
+      const contentDiv = document.createElement('div');
+      contentDiv.textContent = text;
+      contentDiv.style.cssText = 'margin-top:6px;word-break:break-all;color:#0f172a;';
+      box.appendChild(contentDiv);
+    }
+  }
+
   function extractMeetingCode(input) {
     const text = String(input || '').trim();
     if (/^\d+$/.test(text)) return text;
@@ -488,6 +524,13 @@
     } catch (_) {}
 
     stopLiveCamera();
+
+    // 非奇美簽到格式時，不送出簽到也不覆寫代碼，若是網址則提供可點擊連結
+    if (!isValidChimeiCheckin(qrCodeUrl)) {
+      showNonChimeiStatus(qrCodeUrl);
+      setTimeout(() => { isProcessing = false; }, 1000);
+      return;
+    }
 
     // 將解碼出的會議編號自動帶入活動代碼輸入框
     const meetingCode = extractMeetingCode(qrCodeUrl);
