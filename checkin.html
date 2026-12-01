@@ -346,7 +346,7 @@
       </button>
     </div>
 
-    <video id="videoPreview" playsinline></video>
+    <video id="videoPreview" playsinline autoplay muted></video>
   </div>
 
   <!-- 結果顯示區域 -->
@@ -407,6 +407,11 @@
     if (savedMode) {
       setSignMode(savedMode, false);
     }
+
+    // 預設自動開啟相機即時掃描
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      startLiveCamera();
+    }
   });
 
   // 設定簽到/簽退模式
@@ -458,6 +463,19 @@
     box.innerText = msg;
   }
 
+  function extractMeetingCode(input) {
+    const text = String(input || '').trim();
+    if (/^\d+$/.test(text)) return text;
+
+    const paramMatch = text.match(/(?:[?&#](?:sn|ichkcode)=|#)(\d+)/i);
+    if (paramMatch) return paramMatch[1];
+
+    const pathMatch = text.match(/\/(\d+)(?:[/?#]|$)/);
+    if (pathMatch) return pathMatch[1];
+
+    return text;
+  }
+
   function processScanResult(qrCodeUrl) {
     if (isProcessing) return;
     isProcessing = true;
@@ -470,6 +488,12 @@
     } catch (_) {}
 
     stopLiveCamera();
+
+    // 將解碼出的會議編號自動帶入活動代碼輸入框
+    const meetingCode = extractMeetingCode(qrCodeUrl);
+    if (meetingCode) {
+      document.getElementById('snInput').value = meetingCode;
+    }
 
     const userId = document.getElementById('userIdInput').value.trim();
     const gasUrl = document.getElementById('gasUrlInput').value.trim();
@@ -485,6 +509,7 @@
     }
 
     const modeLabels = { 'auto': '智慧感應', '1': '手動簽到', '2': '手動簽退' };
+    const curModeLabel = modeLabels[selectedSignMode] || '智慧感應';
     showStatus("🔍 辨識成功！活動：\n" + qrCodeUrl + "\n\n模式：[" + curModeLabel + "]\n⚡ 正在連線院方簽核中 (約 2~3 秒)，請稍候...", "loading");
 
     // 組合 API 請求參數 (包含 mode 參數)
@@ -674,8 +699,8 @@
       animFrameId = requestAnimationFrame(tick);
 
     } catch (err) {
-      showStatus("⚠️ 無法連線視訊鏡頭 (" + err.name + ")\n請改點擊【📸 拍照上傳 QR Code】按鈕！", "fail");
-      camBtn.style.display = 'block';
+      showStatus("⚠️ 無法連線視訊鏡頭 (" + err.name + ")\n請點擊【📷 開啟相機即時掃描】或【🖼️ 從相簿選擇 QR Code 截圖】！", "fail");
+      camBtn.style.display = 'flex';
       video.style.display = 'none';
     }
   }
@@ -688,7 +713,7 @@
     }
     const video = document.getElementById('videoPreview');
     if (video) video.style.display = 'none';
-    document.getElementById('startCamBtn').style.display = 'block';
+    document.getElementById('startCamBtn').style.display = 'flex';
   }
 
   // 💻 專為 PC 測試優化：支援鍵盤 Ctrl+V 直接貼上剪貼簿照片
