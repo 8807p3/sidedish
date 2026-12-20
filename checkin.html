@@ -352,6 +352,7 @@
   <!-- 結果顯示區域 -->
   <div class="card">
     <div id="statusBox" class="status-box">💡 準備就緒！請輸入 SN 送出，或點擊下方按鈕掃描 QR Code</div>
+    <div id="linksBox" style="display:none;margin-top:12px;"></div>
   </div>
 
   <!-- 底部版本資訊 -->
@@ -461,6 +462,41 @@
     const box = document.getElementById('statusBox');
     box.className = 'status-box ' + (type || '');
     box.innerText = msg;
+    renderActivityLinks([]);
+  }
+
+  function renderActivityLinks(links) {
+    const linksBox = document.getElementById('linksBox');
+    if (!linksBox) return;
+    linksBox.textContent = '';
+
+    if (!Array.isArray(links) || links.length === 0) {
+      linksBox.style.display = 'none';
+      return;
+    }
+
+    const header = document.createElement('div');
+    header.textContent = '📎 活動附件 / 講義連結';
+    header.style.cssText = 'font-size:13px;font-weight:700;color:#475569;margin-bottom:8px;';
+    linksBox.appendChild(header);
+
+    const list = document.createElement('div');
+    list.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+
+    links.forEach(item => {
+      if (!item || !item.url || !/^https?:\/\//i.test(item.url)) return;
+      const a = document.createElement('a');
+      a.href = item.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const prefix = item.category ? `[${item.category}] ` : '';
+      a.textContent = `📄 ${prefix}${item.title || item.url}`;
+      a.style.cssText = 'display:block;padding:10px 12px;border-radius:10px;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;font-size:13px;font-weight:700;text-decoration:none;word-break:break-all;';
+      list.appendChild(a);
+    });
+
+    linksBox.appendChild(list);
+    linksBox.style.display = 'block';
   }
 
   function isValidChimeiCheckin(input) {
@@ -469,6 +505,7 @@
   }
 
   function showNonChimeiStatus(rawContent) {
+    renderActivityLinks([]);
     const box = document.getElementById('statusBox');
     box.className = 'status-box fail';
     box.textContent = '';
@@ -567,6 +604,7 @@
         if (data.status === "success") {
           const isSuccess = data.message.includes("✅") || data.message.includes("已簽到") || data.message.includes("已完成");
           showStatus(data.message, isSuccess ? "success" : "fail");
+          renderActivityLinks(data.links);
         } else {
           showStatus("❌ 簽到失敗：" + data.message, "fail");
         }
